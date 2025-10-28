@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Copy any of these 15 texts</title>
+  <style>
+    :root{
+      --bg:#f7f7fb; --card:#ffffff; --ink:#171717; --muted:#6b7280; --ring:#e5e7eb;
+      --btn:#111827; --btn-ink:#ffffff; --btn-hover:#0b1220;
+      --ok:#10b981; --ok-bg:#ecfdf5;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif}
+    header{padding:24px}
+    .wrap{max-width:960px;margin:0 auto;padding:16px}
+    h1{font-size:clamp(1.2rem, 1.5rem + 0.8vw, 2rem);margin:0 0 8px}
+    p.lead{margin:0;color:var(--muted)}
+
+    .grid{display:grid;gap:14px;grid-template-columns:repeat( auto-fit, minmax(280px, 1fr) );margin:18px 0 40px}
+    .card{background:var(--card);border:1px solid var(--ring);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.03);display:flex;flex-direction:column;min-height:180px}
+    .card .body{padding:14px 14px 0 14px;flex:1}
+    .txt{white-space:pre-wrap;word-wrap:break-word;margin:0;border-radius:12px;padding:12px;background:#fafafa;border:1px dashed var(--ring);font-size:.95rem;}
+
+    .card .actions{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:12px 14px 14px}
+    .btn{appearance:none;border:0;border-radius:10px;padding:10px 14px;background:var(--btn);color:var(--btn-ink);cursor:pointer;font-weight:600}
+    .btn:hover{background:var(--btn-hover)}
+    .tiny{font-size:.85rem;color:var(--muted)}
+
+    .copied{display:none;margin-left:8px;font-size:.85rem;color:var(--ok);background:var(--ok-bg);padding:4px 8px;border-radius:999px}
+    .show{display:inline-block}
+
+    .footer{color:var(--muted);font-size:.9rem;text-align:center;margin:24px 0 40px}
+    .topbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:14px 0}
+    .search{flex:1;display:flex;gap:8px}
+    .search input{flex:1;padding:12px 14px;border:1px solid var(--ring);border-radius:12px;background:#fff}
+    .count{color:var(--muted);font-size:.9rem}
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <h1>Copy any of these 15 texts</h1>
+    <p class="lead">Click <strong>Copy</strong> next to a card to place its text on your clipboard.</p>
+
+    <div class="topbar">
+      <div class="search" role="search">
+        <input id="q" type="search" placeholder="Filter texts… (live search)" aria-label="Filter texts" />
+      </div>
+      <div class="count" id="count">15 items</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="grid" id="grid" aria-live="polite"></section>
+    <p class="footer">Single-file page. You can host this anywhere (GitHub Pages, Netlify, Vercel, etc.).
+      <br />To replace the texts, edit the <code>ITEMS</code> array in the source.</p>
+  </main>
+
+  <script>
+    // === DATA — EDIT BELOW ===
+    // Replace the 15 placeholders with your actual texts.
+    // Use backticks for multi-line text, e.g., `line 1\nline 2` or real multi-line blocks.
+    const ITEMS = [
+      `Text 01 — Replace me with your real text.`,
+      `Text 02 — Replace me with your real text.`,
+      `Text 03 — Replace me with your real text.`,
+      `Text 04 — Replace me with your real text.`,
+      `Text 05 — Replace me with your real text.`,
+      `Text 06 — Replace me with your real text.`,
+      `Text 07 — Replace me with your real text.`,
+      `Text 08 — Replace me with your real text.`,
+      `Text 09 — Replace me with your real text.`,
+      `Text 10 — Replace me with your real text.`,
+      `Text 11 — Replace me with your real text.`,
+      `Text 12 — Replace me with your real text.`,
+      `Text 13 — Replace me with your real text.`,
+      `Text 14 — Replace me with your real text.`,
+      `Text 15 — Replace me with your real text.`,
+    ];
+
+    // === RENDER ===
+    const grid = document.getElementById('grid');
+    const count = document.getElementById('count');
+    const q = document.getElementById('q');
+
+    function makeCard(text, idx){
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="body">
+          <div class="txt" id="txt-${idx}" aria-label="Text ${idx+1}" tabindex="0"></div>
+        </div>
+        <div class="actions">
+          <button class="btn" data-idx="${idx}" aria-label="Copy text ${idx+1}">Copy</button>
+          <span class="tiny">#${String(idx+1).padStart(2,'0')}</span>
+          <span class="copied" id="ok-${idx}" aria-live="polite">Copied!</span>
+        </div>`;
+      card.querySelector('.txt').textContent = text;
+      return card;
+    }
+
+    function render(list){
+      grid.innerHTML = '';
+      list.forEach((t,i)=>grid.appendChild(makeCard(t, i)));
+      count.textContent = `${list.length} item${list.length===1?'':'s'}`;
+    }
+
+    function showCopied(idx){
+      const badge = document.getElementById(`ok-${idx}`);
+      if(!badge) return;
+      badge.classList.add('show');
+      setTimeout(()=>badge.classList.remove('show'), 1200);
+    }
+
+    async function copyText(txt){
+      try{
+        if(navigator.clipboard && window.isSecureContext){
+          await navigator.clipboard.writeText(txt);
+          return true;
+        }
+      }catch(e){ /* fall back */ }
+      // Fallback for older browsers / http
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try{ document.execCommand('copy'); return true; }
+      catch(e){ return false; }
+      finally{ document.body.removeChild(ta); }
+    }
+
+    // Delegated events for all buttons
+    grid.addEventListener('click', async (ev)=>{
+      const btn = ev.target.closest('button.btn');
+      if(!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const text = ITEMS[idx];
+      const original = btn.textContent;
+      const ok = await copyText(text);
+      if(ok){ btn.textContent = 'Copied!'; showCopied(idx); }
+      else { btn.textContent = 'Copy failed'; }
+      setTimeout(()=>btn.textContent = original, 900);
+    });
+
+    // Live filter
+    q.addEventListener('input', (e)=>{
+      const term = e.target.value.toLowerCase();
+      const filtered = ITEMS.filter(t=>t.toLowerCase().includes(term));
+      render(filtered);
+    });
+
+    // First paint
+    render(ITEMS);
+  </script>
+</body>
+</html>
